@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PromptForge — AI Prompt Builder</title>
+<meta name="description" content="Turn a rough idea into a structured, ready-to-paste prompt for ChatGPT / Codex. Zero dependencies, works offline.">
+<style>
+  :root{--bg:#0f1115;--card:#1a1d23;--line:#2c3038;--text:#e8eaed;--dim:#9aa0a6;--accent:#10a37f;--accent2:#0d8a6a}
+  *{box-sizing:border-box}
+  body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);margin:0;padding:32px 16px 64px}
+  main{max-width:1080px;margin:0 auto}
+  h1{font-size:32px;margin:0 0 6px} h1 span{color:var(--accent)}
+  .sub{color:var(--dim);margin:0 0 24px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  @media(max-width:820px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+  label{display:block;margin:16px 0 6px;color:var(--dim);font-size:14px}
+  label:first-child{margin-top:0}
+  input,select,textarea{width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:#12141a;color:var(--text);font:inherit}
+  textarea{resize:vertical}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .checks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .checks label{margin:0;display:flex;gap:8px;align-items:center;color:var(--text);font-size:14px;cursor:pointer}
+  .checks input{width:auto}
+  .presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px}
+  .presets button{padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:#12141a;color:var(--text);cursor:pointer;font-size:14px}
+  .presets button:hover,.presets button.active{border-color:var(--accent);color:var(--accent)}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+  button.primary{padding:12px 22px;border:0;border-radius:8px;background:var(--accent);color:#fff;font-size:16px;cursor:pointer}
+  button.primary:hover{background:var(--accent2)}
+  button.ghost{padding:12px 18px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--text);cursor:pointer;font-size:15px}
+  pre{white-space:pre-wrap;word-break:break-word;background:#12141a;border:1px solid var(--line);border-radius:10px;padding:16px;min-height:340px;margin:0;font:14px/1.65 ui-monospace,Menlo,Consolas,monospace}
+  .meta{display:flex;justify-content:space-between;color:var(--dim);font-size:13px;margin-top:10px}
+  .history{margin-top:20px}
+  .history h2{font-size:16px;margin:0 0 10px}
+  .history ul{list-style:none;margin:0;padding:0}
+  .history li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+  .history button{background:none;border:0;color:var(--accent);cursor:pointer;font-size:14px;padding:0}
+  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:var(--accent);color:#fff;padding:10px 20px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s}
+  .toast.show{opacity:1;transform:translateX(-50%)}
+  footer{color:var(--dim);font-size:13px;margin-top:28px;text-align:center}
+</style>
+</head>
+<body>
+<main>
+  <h1>Prompt<span>Forge</span></h1>
+  <p class="sub">Turn a rough idea into a structured, ready-to-paste prompt for ChatGPT / Codex. No sign-up, no dependencies — everything runs in your browser.</p>
+
+  <div class="grid">
+    <section class="card" aria-label="Prompt settings">
+      <label>Start from a preset</label>
+      <div class="presets" id="presets"></div>
+
+      <label for="goal">Goal — what do you want done?</label>
+      <textarea id="goal" rows="3" placeholder="e.g. Build a habit tracker web app with streaks and a weekly chart"></textarea>
+
+      <label for="context">Context (optional) — background the AI should know</label>
+      <textarea id="context" rows="2" placeholder="e.g. I'm a beginner; the app is for personal use on my phone"></textarea>
+
+      <div class="row">
+        <div>
+          <label for="role">Role for the AI</label>
+          <select id="role">
+            <option>Senior software engineer</option>
+            <option>Code reviewer</option>
+            <option>Product manager</option>
+            <option>Technical writer</option>
+            <option>Data analyst</option>
+            <option>Marketing copywriter</option>
+            <option>Patient tutor</option>
+          </select>
+        </div>
+        <div>
+          <label for="fmt">Output format</label>
+          <select id="fmt">
+            <option>Step-by-step plan + code</option>
+            <option>Code only, with brief comments</option>
+            <option>Bullet-point summary</option>
+            <option>Comparison table</option>
+            <option>Ready-to-publish draft</option>
+            <option>Questions first, then answer</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="audience">Audience</label>
+          <select id="audience">
+            <option>Me (technical)</option>
+            <option>Beginners</option>
+            <option>Executives</option>
+            <option>General readers</option>
+            <option>Customers</option>
+          </select>
+        </div>
+        <div>
+          <label for="tone">Tone</label>
+          <select id="tone">
+            <option>Practical and direct</option>
+            <option>Friendly and encouraging</option>
+            <option>Formal</option>
+            <option>Playful</option>
+          </select>
+        </div>
+      </div>
+
+      <label for="cons">Constraints (optional, one per line)</label>
+      <textarea id="cons" rows="3" placeholder="Vanilla JS, no frameworks&#10;Mobile-first&#10;Under 300 lines"></textarea>
+
+      <label>Quality checklist</label>
+      <div class="checks">
+        <label><input type="checkbox" id="ck-clarify" checked> Ask clarifying questions first</label>
+        <label><input type="checkbox" id="ck-plan" checked> Start with a short plan</label>
+        <label><input type="checkbox" id="ck-examples"> Include examples</label>
+        <label><input type="checkbox" id="ck-edge"> Cover edge cases</label>
+        <label><input type="checkbox" id="ck-verify"> Explain how to verify</label>
+        <label><input type="checkbox" id="ck-nofluff" checked> No fluff, no filler</label>
+      </div>
+
+      <div class="actions">
+        <button class="primary" id="copyBtn">Copy prompt</button>
+        <button class="ghost" id="downloadBtn">Download .md</button>
+        <button class="ghost" id="saveBtn">Save</button>
+        <button class="ghost" id="clearBtn">Clear</button>
+      </div>
+
+      <div class="history" id="historyBox" hidden>
+        <h2>Saved prompts</h2>
+        <ul id="historyList"></ul>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Generated prompt">
+      <label style="margin-top:0">Your prompt (updates live)</label>
+      <pre id="out"></pre>
+      <div class="meta"><span id="counts"></span><span>Tip: paste it into ChatGPT or Codex as-is.</span></div>
+    </section>
+  </div>
+
+  <footer>Built during the GeeksforGeeks × OpenAI “Build with Codex” workshop · Single HTML file · Works offline</footer>
+</main>
+<div class="toast" id="toast">Copied to clipboard</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const fields = ["goal","context","role","fmt","audience","tone","cons"];
+const checks = {
+  "ck-clarify": "If anything is ambiguous, ask clarifying questions before starting",
+  "ck-plan": "Start with a short plan, then deliver",
+  "ck-examples": "Include at least one concrete example",
+  "ck-edge": "Call out edge cases and how you handle them",
+  "ck-verify": "End with simple steps to verify the result works",
+  "ck-nofluff": "No fluff or filler — every line should earn its place"
+};
+const presets = [
+  { name:"💻 Codex build", goal:"Build a small web app that ", role:"Senior software engineer", fmt:"Step-by-step plan + code", cons:"Single HTML file, no frameworks\nMobile-first\nWorks offline" },
+  { name:"🐛 Debug", goal:"Find and fix the bug in this code: ", role:"Code reviewer", fmt:"Questions first, then answer", cons:"Explain the root cause in plain words\nShow the minimal fix, not a rewrite" },
+  { name:"✍️ Writing", goal:"Write a post about ", role:"Technical writer", fmt:"Ready-to-publish draft", cons:"Hook in the first two lines\nShort paragraphs" },
+  { name:"📊 Data", goal:"Analyze this data and tell me what stands out: ", role:"Data analyst", fmt:"Comparison table", cons:"Flag anything that looks like an outlier\nSay what you cannot conclude from the data" },
+  { name:"🎓 Learn", goal:"Teach me ", role:"Patient tutor", fmt:"Bullet-point summary", cons:"Use a real-world analogy\nEnd with one practice question" }
+];
+
+function buildPrompt() {
+  const goal = $("goal").value.trim() || "my task";
+  const context = $("context").value.trim();
+  const constraints = $("cons").value.split("\n").map(s => s.trim()).filter(Boolean);
+  const quality = Object.keys(checks).filter(id => $(id).checked).map(id => checks[id]);
+
+  let p = "You are a " + $("role").value.toLowerCase() + ".\n\n";
+  p += "## Goal\n" + goal + "\n";
+  if (context) p += "\n## Context\n" + context + "\n";
+  p += "\n## Requirements\n";
+  p += "- Output format: " + $("fmt").value + "\n";
+  p += "- Audience: " + $("audience").value + "\n";
+  p += "- Tone: " + $("tone").value + "\n";
+  constraints.forEach(c => { p += "- " + c + "\n"; });
+  if (quality.length) {
+    p += "\n## Quality bar\n";
+    quality.forEach(q => { p += "- " + q + "\n"; });
+  }
+  p += "\nDeliver the result now.";
+  return p;
+}
+
+function render() {
+  const p = buildPrompt();
+  $("out").textContent = p;
+  const words = p.split(/\s+/).filter(Boolean).length;
+  $("counts").textContent = p.length + " characters · " + words + " words";
+}
+
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 1800);
+}
+
+// Presets
+presets.forEach(preset => {
+  const b = document.createElement("button");
+  b.textContent = preset.name;
+  b.addEventListener("click", () => {
+    document.querySelectorAll("#presets button").forEach(x => x.classList.remove("active"));
+    b.classList.add("active");
+    $("goal").value = preset.goal;
+    $("role").value = preset.role;
+    $("fmt").value = preset.fmt;
+    $("cons").value = preset.cons;
+    render();
+    $("goal").focus();
+  });
+  $("presets").appendChild(b);
+});
+
+// Live updates
+fields.concat(Object.keys(checks)).forEach(id => $(id).addEventListener("input", render));
+
+// Actions
+$("copyBtn").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(buildPrompt());
+    toast("Copied — paste it into ChatGPT / Codex");
+  } catch (e) {
+    const range = document.createRange();
+    range.selectNodeContents($("out"));
+    const sel = getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    toast("Selected — press Ctrl/Cmd + C to copy");
+  }
+});
+
+$("downloadBtn").addEventListener("click", () => {
+  const blob = new Blob([buildPrompt() + "\n"], { type: "text/markdown" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "promptforge-prompt.md";
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast("Downloaded promptforge-prompt.md");
+});
+
+// Saved prompts (localStorage)
+const KEY = "promptforge-saved";
+function loadSaved() {
+  try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; }
+}
+function renderHistory() {
+  const saved = loadSaved();
+  $("historyBox").hidden = saved.length === 0;
+  const list = $("historyList");
+  list.innerHTML = "";
+  saved.forEach((item, i) => {
+    const li = document.createElement("li");
+    const span = document.createElement("span");
+    span.textContent = item.title;
+    const btns = document.createElement("span");
+    const load = document.createElement("button");
+    load.textContent = "Load";
+    load.addEventListener("click", () => {
+      Object.keys(item.state).forEach(id => { if ($(id)) $(id).value = item.state[id]; });
+      item.checked.forEach(id => { if ($(id)) $(id).checked = true; });
+      Object.keys(checks).forEach(id => { if (!item.checked.includes(id)) $(id).checked = false; });
+      render();
+      toast("Loaded saved prompt");
+    });
+    const del = document.createElement("button");
+    del.textContent = "Delete";
+    del.style.marginLeft = "14px";
+    del.addEventListener("click", () => {
+      const s = loadSaved();
+      s.splice(i, 1);
+      localStorage.setItem(KEY, JSON.stringify(s));
+      renderHistory();
+    });
+    btns.append(load, del);
+    li.append(span, btns);
+    list.appendChild(li);
+  });
+}
+$("saveBtn").addEventListener("click", () => {
+  const state = {};
+  fields.forEach(id => { state[id] = $(id).value; });
+  const saved = loadSaved();
+  saved.unshift({
+    title: ($("goal").value.trim() || "Untitled prompt").slice(0, 60),
+    state: state,
+    checked: Object.keys(checks).filter(id => $(id).checked)
+  });
+  localStorage.setItem(KEY, JSON.stringify(saved.slice(0, 20)));
+  renderHistory();
+  toast("Saved in this browser");
+});
+
+$("clearBtn").addEventListener("click", () => {
+  ["goal","context","cons"].forEach(id => { $(id).value = ""; });
+  document.querySelectorAll("#presets button").forEach(x => x.classList.remove("active"));
+  render();
+});
+
+render();
+renderHistory();
+</script>
+</body>
+</html>
